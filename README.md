@@ -1,8 +1,8 @@
 # Secure Cloud-Native Language Detection
 
-A containerized language identification application developed as a team-based academic project for Secure Cloud Computing (2025/2026), MSc in Computer Engineering, University of Salerno.
+We developed this application as a group project for the Secure Cloud Computing course (2025/2026) in the MSc in Computer Engineering at the University of Salerno.
 
-The project focuses on cloud infrastructure, security hardening, orchestration, autoscaling and performance evaluation. The language classifier supplies a realistic CPU-intensive workload; it is not the primary research contribution.
+The application identifies the language of a text entered by the user. We used the inference workload to study how a containerized application can be deployed, secured and scaled in Kubernetes, and to evaluate its performance under different resource and traffic configurations.
 
 ## Architecture
 
@@ -17,21 +17,27 @@ flowchart LR
     S[Metrics Server] -.-> H
 ```
 
-Frontend and inference backend are independently containerized and scaled. The frontend performs language-code mapping and dialect aggregation. The backend loads a serialized scikit-learn pipeline once at startup and exposes a prediction endpoint.
+The application consists of two FastAPI services with separate Docker images and scaling policies. The frontend uses Jinja2 to render the web interface, sends prediction requests to the backend and maps the returned language codes to readable names, grouping dialects where appropriate.
 
-## Security engineering
+The backend loads a scikit-learn model at startup from a read-only volume and exposes the `/predict` endpoint. We used Kind to run Kubernetes locally and the Metrics Server to supply resource metrics to the Horizontal Pod Autoscalers.
 
-- Source-code analysis with Bandit; the frontend HTTP client includes a request timeout.
-- Container vulnerability assessment with Docker Scout during the academic evaluation.
-- Python 3.12 slim base images and pip upgrade, non-root execution (UID 1000), and Kubernetes security contexts that disable privilege escalation and drop all Linux capabilities.
-- Frontend container listens on port 8080; internal services expose port 80.
-- ClusterIP services in the final configuration; separate NodePort manifests are retained for baseline experiments only.
-- TLS termination, per-client request throttling and request-body limits at the ingress.
-- Read-only model mount. Resource requests, limits and horizontal autoscaling are defined in the manifests.
+## Security
 
-These measures are educational controls, not a claim of complete production security. Dependency versions are not fully locked; historical vulnerability scans are not current assurance.
+During the course project, we used Bandit to analyse the Python source code and Docker Scout to inspect the container images for known vulnerabilities. The frontend now sets a timeout of 30 seconds on requests to the backend.
 
-## Results reported in the academic evaluation
+The final configuration includes the following measures:
+
+- Python 3.12 slim base images and a pip upgrade during the image build.
+- Non-root containers (UID 1000), with privilege escalation disabled and all Linux capabilities dropped through the Kubernetes security context.
+- A frontend listening on port 8080, with both Kubernetes services exposing port 80 internally. The final configuration uses ClusterIP services; the NodePort variant is kept for the earlier benchmarks.
+- TLS termination, per-client rate limiting and a request-body size limit at the NGINX ingress.
+- A read-only mount for the model, with CPU and memory requests and limits defined for both services.
+
+These controls were tested in the context of the course project. The dependencies are not fully pinned, and the original vulnerability scans do not establish the security of images built today.
+
+## Experimental results
+
+The following results come from the course report.
 
 | Metric | Reported result |
 | --- | --- |
@@ -39,23 +45,25 @@ These measures are educational controls, not a claim of complete production secu
 | Static infrastructure benchmark | Up to 5,510.59 requests/s (not ML inference throughput) |
 | AWS EKS capacity and cost planning | Estimated 71.8% reduction versus static compute provisioning under the report's assumptions |
 
-The deployment and benchmarking were performed locally using Kind. AWS EKS was evaluated as a capacity-planning scenario, not as a deployed production environment. Results depend on the hardware, workload and configuration. No new benchmark was performed for this portfolio cleanup.
+We ran the application and the benchmarks on local Kind clusters. The AWS EKS analysis was a capacity and cost estimate; we did not deploy the application on AWS. The measured throughput refers to the original hardware, workload and cluster configuration. No new benchmarks have been run since the course evaluation.
 
-## Model artifact
+## Language detection model
 
-The original character-level TF-IDF (1–2 grams) and Multinomial Naive Bayes pipeline was trained on WiLi-2018 (235 languages). The serialized model is approximately 1.17 GB and is intentionally not committed to Git. The original course report documents training and evaluation. The archive used for the submission contains the artifact; this repository does not include a training script or provide a public model download.
+The classifier uses character-level TF-IDF (unigrams and bigrams) with Multinomial Naive Bayes, trained on the WiLi-2018 dataset of 235 languages. The training procedure and evaluation are described in the course report.
 
-To run inference, obtain the trusted original artifact separately and place it at:
+The serialized model is about 1.17 GB. It is included in the original submission archive but omitted from this repository because of its size. A training script and a public download of the model are not available here.
+
+If you have the original model, place it in:
 
 ```text
 language_detection_app/models/language_detector_CPU_NB_full_ngrams1-2.joblib
 ```
 
-Only load a trusted artifact: joblib deserialization can execute code. Use a scikit-learn environment compatible with the original training version. Without the artifact, the backend can start but returns HTTP 503 for predictions; the current TCP readiness probe does not validate successful model loading.
+Use a trusted copy of the artifact and a scikit-learn version compatible with the training environment. Loading an untrusted joblib file can execute arbitrary code. If the model is missing or fails to load, the backend starts but prediction requests return HTTP 503. The TCP readiness probe does not check whether the model loaded successfully.
 
-## Local setup
+## Running locally
 
-Requirements: Docker, Kind, kubectl, OpenSSL, a compatible Metrics Server, and an ingress controller compatible with the academic NGINX annotations. This is a local lab, not a production deployment guide.
+You will need Docker, Kind, kubectl, OpenSSL, a compatible Metrics Server and an ingress controller that supports the NGINX annotations used in the manifests.
 
 From the repository root:
 
@@ -65,7 +73,7 @@ mkdir -p models
 cp kind-cluster-config.yaml kind-local.yaml
 ```
 
-Place the model in the models directory and replace every `/ABSOLUTE/PATH/TO/models` in kind-local.yaml with its absolute host path (for Windows Docker Desktop, use an accessible shared path). The alternative two- and three-worker configurations support the original NodePort benchmarking experiments.
+Copy the model into the models directory and replace every `/ABSOLUTE/PATH/TO/models` in kind-local.yaml with the absolute path on your machine. On Windows, the path must be accessible to Docker Desktop. The alternative two- and three-worker configurations are available for the NodePort benchmarks.
 
 ```bash
 docker build -t language-backend:v2 ./backend
@@ -76,9 +84,9 @@ kind load docker-image language-frontend:v2 --name language-cluster
 kubectl config use-context kind-language-cluster
 ```
 
-Install compatible versions of the ingress controller and Metrics Server in this local cluster. The original report used ingress-nginx and a lab-only Metrics Server kubelet TLS verification bypass; use a trusted kubelet certificate configuration wherever possible. The historical controller configuration is not a recommendation for new production deployments.
+Install compatible versions of the ingress controller and Metrics Server in the cluster. We used ingress-nginx and disabled kubelet certificate verification for Metrics Server in the original local lab. Use trusted kubelet certificates wherever possible. The historical ingress configuration is intended for reproducing the lab, not for new production deployments.
 
-Generate your own local TLS certificate instead of using a committed private key:
+Generate a local certificate and create the corresponding Kubernetes TLS secret:
 
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
@@ -95,7 +103,7 @@ kubectl get pods,svc,hpa,ingress
 kubectl port-forward --address 127.0.0.1 -n ingress-nginx deployment/ingress-nginx-controller 9443:443
 ```
 
-Open https://localhost:9443. The self-signed certificate must be explicitly trusted for the local lab. Do not apply both service variants at the same time. To remove the lab, run `kind delete cluster --name language-cluster`.
+Open https://localhost:9443. The certificate is self-signed, so you will need to trust it explicitly for local testing. Apply only one of the service configurations at a time. To remove the cluster, run `kind delete cluster --name language-cluster`.
 
 ## Repository layout
 
@@ -111,6 +119,8 @@ language_detection_app/
   benchmarker.yaml            Benchmarking pod
 ```
 
-## Limitations and provenance
+## Project scope and limitations
 
-This is a cleaned public snapshot of the original group coursework, not a production service. The model, private TLS key, generated certificate and Python caches are excluded. The model is mounted from the host for the local Kind experiment; a production design would require a different artifact distribution and storage strategy, verified dependency pinning, model-aware readiness checks and further security validation. See the academic report for detailed methodology; no report containing student identifiers is published here.
+This repository contains the code and configuration from the group coursework, with local artifacts removed. The model, TLS private key, generated certificate and Python caches are excluded. The model is mounted from the host in the Kind setup; a production deployment would need a different approach to artifact distribution and storage, pinned dependencies, model-aware readiness checks and further security testing.
+
+The full course report contains the experimental methodology and results. It is not included here because it contains student identifiers.
