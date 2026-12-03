@@ -33,7 +33,7 @@ The final configuration includes the following measures:
 - TLS termination, per-client rate limiting and a request-body size limit at the NGINX ingress.
 - A read-only mount for the model, with CPU and memory requests and limits defined for both services.
 
-These controls were tested in the context of the course project. The dependencies are not fully pinned, and the original vulnerability scans do not establish the security of images built today.
+The vulnerability scans were performed during the course project. The Python dependencies are not fully pinned.
 
 ## Experimental results
 
@@ -45,13 +45,13 @@ The following results come from the course report.
 | Static infrastructure benchmark | Up to 5,510.59 requests/s (not ML inference throughput) |
 | AWS EKS capacity and cost planning | Estimated 71.8% reduction versus static compute provisioning under the report's assumptions |
 
-We ran the application and the benchmarks on local Kind clusters. The AWS EKS analysis was a capacity and cost estimate; we did not deploy the application on AWS. The measured throughput refers to the original hardware, workload and cluster configuration. No new benchmarks have been run since the course evaluation.
+We ran the application and the benchmarks on local Kind clusters. The AWS EKS analysis was a capacity and cost estimate; we did not deploy the application on AWS. The measured throughput depends on the hardware, workload and cluster configuration used in the experiments.
 
 ## Language detection model
 
 The classifier uses character-level TF-IDF (unigrams and bigrams) with Multinomial Naive Bayes, trained on the WiLi-2018 dataset of 235 languages. The training procedure and evaluation are described in the course report.
 
-The serialized model is about 1.17 GB. It is included in the original submission archive but omitted from this repository because of its size. A training script and a public download of the model are not available here.
+The serialized model is about 1.17 GB and is stored separately from the source code.
 
 If you have the original model, place it in:
 
@@ -84,7 +84,7 @@ kind load docker-image language-frontend:v2 --name language-cluster
 kubectl config use-context kind-language-cluster
 ```
 
-Install compatible versions of the ingress controller and Metrics Server in the cluster. We used ingress-nginx and disabled kubelet certificate verification for Metrics Server in the original local lab. Use trusted kubelet certificates wherever possible. The historical ingress configuration is intended for reproducing the lab, not for new production deployments.
+Install compatible versions of the ingress controller and Metrics Server in the cluster. We used ingress-nginx and disabled kubelet certificate verification for Metrics Server in the original local lab. Use trusted kubelet certificates wherever possible.
 
 Generate a local certificate and create the corresponding Kubernetes TLS secret:
 
@@ -119,8 +119,6 @@ language_detection_app/
   benchmarker.yaml            Benchmarking pod
 ```
 
-## Project scope and limitations
+## Project report
 
-This repository contains the code and configuration from the group coursework, with local artifacts removed. The model, TLS private key, generated certificate and Python caches are excluded. The model is mounted from the host in the Kind setup; a production deployment would need a different approach to artifact distribution and storage, pinned dependencies, model-aware readiness checks and further security testing.
-
-The full course report contains the experimental methodology and results. It is not included here because it contains student identifiers.
+The full project report, including the architecture, security analysis, experimental methodology and results, is available on my [LinkedIn profile](https://www.linkedin.com/in/giulio-buonanno-999wrld/).
