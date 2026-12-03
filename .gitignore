@@ -1,0 +1,20 @@
+# Local ML artifacts (not distributed)
+models/
+*.joblib
+*.pkl
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+# Local credentials and certificates
+.env
+.env.*
+!.env.example
+*.key
+*.crt
+*.pem
+# IDE and local generated configuration
+.vscode/
+.idea/
+kind-local*.yaml

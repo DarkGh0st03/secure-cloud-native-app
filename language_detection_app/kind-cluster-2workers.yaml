@@ -6,7 +6,7 @@ nodes:
   extraMounts:
   # INJECTION: Mounting the local model directory into the worker node.
   # This allows the Backend pods to access the 1.1GB model without downloading it.
-  - hostPath: "C:/Users/giuli/Desktop/language_detection_app/models"
+  - hostPath: "/ABSOLUTE/PATH/TO/models"
     containerPath: "/data/models"
   extraPortMappings:
   # EXPOSURE: Mapping port 30080 to allow browser access via NodePort
@@ -15,7 +15,7 @@ nodes:
 - role: worker
   extraMounts:
   # Consistency: Ensure all workers have access to the model volume
-  - hostPath: "C:/Users/giuli/Desktop/language_detection_app/models"
+  - hostPath: "/ABSOLUTE/PATH/TO/models"
     containerPath: "/data/models"
 
     

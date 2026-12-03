@@ -1,0 +1,13 @@
+models/
+*.joblib
+*.pkl
+__pycache__/
+*.py[cod]
+.git
+.env
+.env.*
+venv/
+.venv/
+*.key
+*.crt
+*.pem

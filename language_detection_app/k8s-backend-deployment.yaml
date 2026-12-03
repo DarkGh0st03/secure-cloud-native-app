@@ -18,18 +18,25 @@ spec:
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8000
-        # Backend Resources (Stress Test Profile)
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 3000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
         resources:
           requests:
-            memory: "1.5Gi"  # High request to guarantee model allocation
+            memory: "1.5Gi"
             cpu: "500m"
           limits:
-            memory: "4.0Gi"  # Safety margin for deserialization spikes
-            cpu: "1000m"    # Capped to 1 Core
+            memory: "4.0Gi"
+            cpu: "1000m"
         readinessProbe:
           tcpSocket:
             port: 8000
-          initialDelaySeconds: 30 
+          initialDelaySeconds: 30
           periodSeconds: 5
         volumeMounts:
         - name: model-volume

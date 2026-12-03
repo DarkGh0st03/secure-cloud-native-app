@@ -17,11 +17,18 @@ spec:
         image: language-frontend:v2
         imagePullPolicy: IfNotPresent
         ports:
-        - containerPort: 80  # Aggiornato per FastAPI
+        - containerPort: 8080
         env:
         - name: BACKEND_URL
           value: "http://backend-service:80"
-        # Frontend Resources
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 3000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
         resources:
           requests:
             memory: "200Mi"
@@ -31,7 +38,7 @@ spec:
             cpu: "400m"
         readinessProbe:
           tcpSocket:
-            port: 80
+            port: 8080
           initialDelaySeconds: 5
           periodSeconds: 10
           timeoutSeconds: 5

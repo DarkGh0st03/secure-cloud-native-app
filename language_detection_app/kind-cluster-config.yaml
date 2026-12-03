@@ -13,11 +13,11 @@ nodes:
   # Access will be established via Secure Tunnel.
 - role: worker
   extraMounts:
-  - hostPath: "C:/Users/giuli/Desktop/language_detection_app/models"
+  - hostPath: "/ABSOLUTE/PATH/TO/models"
     containerPath: "/data/models"
 - role: worker
   extraMounts:
-  - hostPath: "C:/Users/giuli/Desktop/language_detection_app/models"
+  - hostPath: "/ABSOLUTE/PATH/TO/models"
     containerPath: "/data/models"
 
     
